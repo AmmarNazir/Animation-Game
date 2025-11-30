@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Simple Image Animation</title>
+    <style>
+      :root {
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        padding: 28px;
+        background: #f6f8fb;
+      }
+      .stage {
+        width: 760px;
+        height: 220px;
+        border-radius: 10px;
+        background: linear-gradient(#eaf3ff, #ffffff);
+        box-shadow: 0 6px 20px rgba(20, 40, 80, 0.08);
+        overflow: hidden;
+        position: relative;
+      }
+      /* the "image" is an inline SVG card so no external files are required */
+      .sprite {
+        width: 120px;
+        height: 120px;
+        position: absolute;
+        left: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        will-change: transform;
+      }
+
+      /* controls */
+      .controls {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      button {
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid #e0e6f0;
+        background: white;
+        cursor: pointer;
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      label {
+        font-size: 14px;
+        color: #1f2a44;
+      }
+      input[type="range"] {
+        width: 180px;
+      }
+
+      /* small helpers */
+      .info {
+        font-size: 13px;
+        color: #4b566b;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>Simple Image Animation (JS)</h2>
+
+    <div class="stage" id="stage">
+      <!-- Inline SVG used as the animated image (a cute rocket) -->
+      <svg
+        class="sprite"
+        id="rocket"
+        viewBox="0 0 64 64"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <g>
+          <path
+            d="M32 2c-2 0-6 2-10 6-4 4-6 8-6 10 0 4 4 12 14 22s18 14 22 14c2 0 6-2 10-6 4-4 6-8 6-10 0-4-4-12-14-22S38 2 32 2z"
+            fill="#ff6b6b"
+          />
+          <circle cx="28" cy="26" r="6" fill="#fff" opacity="0.9" />
+          <path d="M6 58c4-4 10-2 16 4-6 4-12 4-16 0v-4z" fill="#ffb86b" />
+        </g>
+      </svg>
+    </div>
+
+    <div class="controls">
+      <button id="startBtn">Start</button>
+      <button id="pauseBtn">Pause</button>
+      <button id="resetBtn">Reset</button>
+      <label for="speed">Speed</label>
+      <input id="speed" type="range" min="0.2" max="3" step="0.1" value="1" />
+      <span class="info" id="speedVal">1.0x</span>
+    </div>
+
+    <p class="info">
+      The rocket moves left → right across the stage. Try changing speed, pause,
+      and reset.
+    </p>
+
+    <script>
+      // Simple animation using requestAnimationFrame
+      // Elements
+      const rocket = document.getElementById("rocket");
+      const stage = document.getElementById("stage");
+      const startBtn = document.getElementById("startBtn");
+      const pauseBtn = document.getElementById("pauseBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const speedRange = document.getElementById("speed");
+      const speedVal = document.getElementById("speedVal");
+
+      // State
+      let x = 20; // current x position in px
+      let speed = 100; // pixels per second (multiplied by user speed)
+      let multiplier = parseFloat(speedRange.value);
+      let lastTime = null;
+      let running = false;
+      let animationId = null;
+
+      function resizeToStage() {
+        // ensure rocket stays vertically centered
+        const h = stage.clientHeight;
+        rocket.style.top = h / 2 + "px";
+        rocket.style.transform = `translate(-50%, -50%) translateX(${x}px)`;
+      }
+
+      // animation loop
+      function loop(time) {
+        if (!lastTime) lastTime = time;
+        const delta = (time - lastTime) / 1000; // seconds since last frame
+        lastTime = time;
+
+        // move position
+        x += speed * multiplier * delta; // px moved this frame
+
+        // when rocket reaches the right edge, wrap to left (simple loop)
+        const rightEdge = stage.clientWidth - 40; // keep it inside
+        if (x > rightEdge) {
+          x = -120; // move off-screen to the left then continue
+        }
+
+        // apply transform (translateX) while keeping vertical center
+        rocket.style.transform = `translate(-50%, -50%) translateX(${x}px)`;
+
+        // optional small rotation effect based on x to make it lively
+        const rotate = Math.sin(x / 30) * 8; // degrees
+        rocket.style.transform += ` rotate(${rotate}deg)`;
+
+        animationId = requestAnimationFrame(loop);
+      }
+
+      // controls
+      startBtn.addEventListener("click", () => {
+        if (!running) {
+          running = true;
+          lastTime = null;
+          animationId = requestAnimationFrame(loop);
+        }
+      });
+
+      pauseBtn.addEventListener("click", () => {
+        if (running) {
+          running = false;
+          cancelAnimationFrame(animationId);
+        }
+      });
+
+      resetBtn.addEventListener("click", () => {
+        // stop and reset position
+        running = false;
+        cancelAnimationFrame(animationId);
+        x = 20;
+        rocket.style.transform = `translate(-50%, -50%) translateX(${x}px)`;
+      });
+
+      // speed control
+      speedRange.addEventListener("input", (e) => {
+        multiplier = parseFloat(e.target.value);
+        speedVal.textContent = multiplier.toFixed(1) + "x";
+      });
+
+      // keep layout responsive
+      window.addEventListener("resize", resizeToStage);
+
+      // initial layout
+      resizeToStage();
+    </script>
+  </body>
+</html>
